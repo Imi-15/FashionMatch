@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>StyleMatch AI – Results</title>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{--cream:#FAF7F2;--paper:#F5F0E8;--ink:#1A1510;--muted:#7A7060;--gold:#9A7A3A;--sage:#4A7A5A;--border:#E8E0D4;--accent:#C44030;--radius:8px}
+    body{font-family:Georgia,serif;background:var(--cream);color:var(--ink);min-height:100vh}
+
+    /* ── Nav ── */
+    nav{background:var(--ink);padding:12px 24px;display:flex;align-items:center;justify-content:space-between}
+    nav .logo{color:#FAF7F2;font-size:18px;font-weight:700;text-decoration:none}
+    nav .nav-links{display:flex;gap:16px;align-items:center}
+    nav a{color:#9A9080;font-family:monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;text-decoration:none;transition:color .2s}
+    nav a:hover{color:#FAF7F2}
+    nav .user-chip{background:#2A2018;color:#9A7A3A;padding:4px 12px;border-radius:20px;font-family:monospace;font-size:10px}
+
+    /* ── Layout ── */
+    .wrap{max-width:1100px;margin:0 auto;padding:40px 24px 80px}
+    .page-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:32px;flex-wrap:wrap;gap:16px}
+    .page-header h1{font-size:28px;font-weight:700;letter-spacing:-.02em}
+    .page-header p{font-size:14px;color:var(--muted);font-style:italic;margin-top:4px}
+
+    /* ── Buttons ── */
+    .btn{display:inline-flex;align-items:center;gap:8px;padding:11px 22px;font-family:monospace;font-size:10px;letter-spacing:.16em;text-transform:uppercase;border:none;border-radius:6px;cursor:pointer;transition:all .2s}
+    .btn:hover{opacity:.85}
+    .btn:disabled{opacity:.45;cursor:default}
+    .btn-primary{background:var(--ink);color:var(--cream)}
+    .btn-outline{background:transparent;color:var(--muted);border:1px solid var(--border)}
+    .btn-gold{background:var(--gold);color:#fff}
+    .btn-regen{background:var(--ink);color:var(--cream);padding:13px 28px;font-size:11px}
+    .spinner-sm{width:14px;height:14px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;display:none}
+    .spinning .spinner-sm{display:inline-block}
+    .spinning .btn-label{display:none}
+    @keyframes spin{to{transform:rotate(360deg)}}
+
+    /* ── Outfits grid ── */
+    .outfits-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px;margin-bottom:36px}
+
+    /* ── Outfit card ── */
+    .outfit-card{background:var(--paper);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;transition:box-shadow .2s;display:flex;flex-direction:column}
+    .outfit-card:hover{box-shadow:0 6px 24px rgba(0,0,0,.09)}
+    .outfit-card.selected{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
+
+    .outfit-img-wrap{position:relative;background:#1A1510;aspect-ratio:3/4;overflow:hidden}
+    .outfit-img-wrap img{width:100%;height:100%;object-fit:cover;display:block;transition:opacity .3s}
+    .outfit-img-wrap img.loading{opacity:0}
+    .outfit-img-placeholder{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-family:monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#5A5040}
+    .score-badge{position:absolute;top:10px;right:10px;background:rgba(26,21,16,.8);color:#9A7A3A;font-family:monospace;font-size:10px;padding:4px 8px;border-radius:4px;backdrop-filter:blur(4px)}
+
+    .outfit-body{padding:20px;flex:1;display:flex;flex-direction:column;gap:12px}
+    .outfit-cat{font-size:16px;font-weight:700;margin-bottom:2px}
+    .outfit-palette{font-family:monospace;font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+    .outfit-items{display:flex;flex-direction:column;gap:6px}
+    .item-row{display:flex;align-items:center;gap:8px}
+    .item-slot{font-family:monospace;font-size:8.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);width:56px;flex-shrink:0}
+    .item-name{font-size:13px;line-height:1.3}
+    .item-color-dot{width:8px;height:8px;border-radius:50%;border:1px solid var(--border);flex-shrink:0;background:var(--cream)}
+
+    .outfit-actions{display:flex;gap:8px;margin-top:auto;padding-top:12px;border-top:1px solid var(--border)}
+    .save-msg{font-family:monospace;font-size:10px;margin-top:6px;display:none}
+    .save-msg.ok{color:var(--sage)}.save-msg.err{color:var(--accent)}
+
+    /* ── Products section ── */
+    .products-section{background:var(--paper);border:1px solid var(--border);border-radius:var(--radius);padding:24px;margin-bottom:20px}
+    .section-label{font-family:monospace;font-size:9px;letter-spacing:.28em;text-transform:uppercase;color:var(--muted);margin-bottom:16px}
+    .product-group{margin-bottom:20px}
+    .product-group-label{font-style:italic;font-size:13px;color:var(--muted);margin-bottom:10px}
+    .product-scroll{display:flex;gap:12px;overflow-x:auto;padding-bottom:6px}
+    .product-scroll::-webkit-scrollbar{height:3px}
+    .product-scroll::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+    .product-card{min-width:140px;max-width:140px;background:var(--cream);border:1px solid var(--border);border-radius:6px;overflow:hidden;text-decoration:none;color:inherit;flex-shrink:0;transition:box-shadow .2s}
+    .product-card:hover{box-shadow:0 3px 12px rgba(0,0,0,.08)}
+    .product-card img{width:100%;height:95px;object-fit:cover;display:block}
+    .pc-body{padding:9px 10px 11px}
+    .pc-name{font-size:11px;line-height:1.3;margin-bottom:3px}
+    .pc-price{font-size:13px;font-weight:700;margin-bottom:1px}
+    .pc-store{font-family:monospace;font-size:9px;color:var(--muted)}
+    .pc-match{font-family:monospace;font-size:9px;color:var(--sage);margin-top:3px}
+
+    /* ── Ledger ── */
+    .ledger-card{background:var(--paper);border:1px solid var(--border);border-radius:var(--radius);padding:16px 20px;margin-bottom:20px}
+    .ledger-badge.confirmed{color:#15803D}.ledger-badge.skipped{color:var(--muted)}
+    .ledger-tx{font-family:monospace;font-size:10px;color:var(--muted);margin-top:4px;word-break:break-all}
+    .ledger-badge a{color:var(--gold);text-decoration:none}
+
+    /* ── Regenerate bar ── */
+    .regen-bar{text-align:center;padding:32px 0;border-top:1px solid var(--border);margin-top:8px}
+    .regen-bar p{font-size:13px;color:var(--muted);font-style:italic;margin-bottom:16px}
+
+    /* ── Loading overlay ── */
+    .loading-overlay{display:none;position:fixed;inset:0;background:rgba(250,247,242,.92);z-index:100;flex-direction:column;align-items:center;justify-content:center;gap:20px}
+    .loading-overlay.active{display:flex}
+    .spinner-lg{width:48px;height:48px;border:3px solid var(--border);border-top-color:var(--gold);border-radius:50%;animation:spin .9s linear infinite}
+    .loading-stage-text{font-size:15px;color:var(--muted);font-style:italic}
+    .loading-dots{display:flex;gap:6px}
+    .loading-dots span{width:7px;height:7px;border-radius:50%;background:var(--border);transition:background .3s}
+    .loading-dots span.lit{background:var(--gold)}
+
+    /* ── Empty / footer ── */
+    .empty-state{text-align:center;padding:60px 20px;color:var(--muted)}
+    .empty-state a{color:var(--gold);text-decoration:none}
+    .result-footer{display:flex;justify-content:space-between;align-items:center;padding-top:20px;flex-wrap:wrap;gap:10px}
+    .latency{font-family:monospace;font-size:11px;color:var(--muted)}
+    .hidden{display:none!important}
+  </style>
+</head>
+<body>
+
+<!-- Loading overlay (shown during regeneration) -->
+<div class="loading-overlay" id="loading-overlay">
+  <div class="spinner-lg"></div>
+  <p class="loading-stage-text" id="overlay-stage">Generating outfits...</p>
+  <div class="loading-dots" id="overlay-dots">
+    <span class="lit"></span><span></span><span></span><span></span><span></span><span></span>
+  </div>
+</div>
+
+<nav>
+  <a href="index.html" class="logo">StyleMatch</a>
+  <div class="nav-links">
+    <span class="user-chip" id="nav-user">Guest</span>
+    <a href="profile.html">Profile</a>
+    <a href="upload.html">New outfit</a>
+    <a href="#" onclick="logout()">Logout</a>
+  </div>
+</nav>
+
+<div class="wrap">
+
+  <!-- Empty state -->
+  <div id="empty-state" class="empty-state hidden">
+    <p style="font-size:18px;margin-bottom:12px">No outfit results found.</p>
+    <a href="upload.html">&larr; Upload a shoe to get started</a>
+  </div>
+
+  <!-- Results -->
+  <div id="results-wrap">
+    <div class="page-header">
+      <div>
+        <h1>Your Outfit Recommendations</h1>
+        <p id="result-subtitle">5 outfits generated for you</p>
+      </div>
+      <button class="btn btn-outline" onclick="window.location.href='upload.html'">&larr; Upload new shoe</button>
+    </div>
+
+    <!-- Outfit cards grid -->
+    <div class="outfits-grid" id="outfits-grid"></div>
+
+    <!-- Products (for first outfit) -->
+    <div class="products-section hidden" id="products-section">
+      <p class="section-label">Shop the look &mdash; <span id="products-outfit-name"></span></p>
+      <div id="products-container"></div>
+    </div>
+
+    <!-- Ledger -->
+    <div class="ledger-card">
+      <p class="section-label">Blockchain record</p>
+      <div id="ledger-content"></div>
+    </div>
+
+    <!-- Regenerate bar -->
+    <div class="regen-bar">
+      <p>Not finding what you love? Generate a fresh set of outfits.</p>
+      <button class="btn btn-regen" id="regen-btn" onclick="regenerate()">
+        <span class="spinner-sm"></span>
+        <span class="btn-label">&#8635; Regenerate outfits</span>
+      </button>
+    </div>
+
+    <div class="result-footer">
+      <span class="latency" id="res-latency"></span>
+      <button class="btn btn-primary" onclick="window.location.href='upload.html'">Try a different shoe &rarr;</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const API      = "http://localhost:8000";
+  const token    = localStorage.getItem("sm_token") || "";
+  const username = localStorage.getItem("sm_username") || "Guest";
+  document.getElementById("nav-user").textContent = username;
+
+  function logout(){localStorage.clear();window.location.href="index.html"}
+  function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+
+  // ── Color dot mapping ──────────────────────────────────────────────────────
+  const COLOR_MAP = {
+    white:"#F5F0E8",cream:"#FAF7F2",ivory:"#FFFFF0",black:"#1A1510",
+    grey:"#888",gray:"#888",charcoal:"#3A3A3A",navy:"#1A2A4A",
+    blue:"#3A5A8A",camel:"#C4A882",tan:"#C4A882",beige:"#D4C4A8",
+    brown:"#7A5A3A","dark blue":"#1A2A4A","light blue":"#8AB0D0",
+    burgundy:"#6A1A2A",red:"#B02020",rust:"#B04020",pink:"#E8A0B0",
+    blush:"#F0C0B0",gold:"#9A7A3A",silver:"#909090",champagne:"#E8D8A0",
+    olive:"#6A7A3A",sage:"#7A9A6A",green:"#3A6A3A",purple:"#5A3A8A",
+    plaid:"#8A6848","mid blue":"#4A6A9A","dark grey":"#4A4A4A",
+    oatmeal:"#D8C8A8","sky blue":"#7AB0D0","earth tones":"#8A6848",
+    floral:"#D08060",sand:"#D4B888",khaki:"#9A8A5A","deep red":"#7A1A1A",
+    "burnt orange":"#C06020","neon green":"#80C020","dark green":"#2A5A2A",
+  };
+  function colorDot(colorStr){
+    const key=(colorStr||"").toLowerCase().split("/")[0].trim();
+    return COLOR_MAP[key]||"#D0C8BE";
+  }
+
+  // ── Load and render on page load ───────────────────────────────────────────
+  const raw = sessionStorage.getItem("sm_result");
+  if(!raw){
+    document.getElementById("results-wrap").classList.add("hidden");
+    document.getElementById("empty-state").classList.remove("hidden");
+  } else {
+    renderAll(JSON.parse(raw));
+  }
+
+  function renderAll(data){
+    const outfits = data.outfits || [];
+    if(!outfits.length){
+      document.getElementById("results-wrap").classList.add("hidden");
+      document.getElementById("empty-state").classList.remove("hidden");
+      return;
+    }
+
+    document.getElementById("result-subtitle").textContent =
+      outfits.length + " outfit" + (outfits.length>1?"s":"") + " generated for you";
+    document.getElementById("res-latency").textContent =
+      "Completed in " + (data.latency_ms||0) + "ms";
+
+    renderOutfits(outfits);
+    renderProducts(data.products||{}, outfits[0]);
+    renderLedger(data);
+  }
+
+  function renderOutfits(outfits){
+    const grid = document.getElementById("outfits-grid");
+    grid.innerHTML = "";
+    outfits.forEach((outfit, idx) => {
+      const card = document.createElement("div");
+      card.className = "outfit-card";
+      card.id = "card-" + outfit.id;
+
+      // Image section
+      // Debug: log image_url to browser console so you can confirm it exists
+      console.log("Outfit", outfit.id, "image_url:", outfit.image_url ? outfit.image_url.substring(0,80) : "EMPTY");
+
+      let imgHtml = "";
+      if(outfit.image_url) {
+        imgHtml = '<img src="' + outfit.image_url + '" alt="' + esc(outfit.category) + '" '
+          + 'style="width:100%; border-radius:8px; display:block;" '
+          + 'onerror="this.style.display=\'none\';this.insertAdjacentHTML(\'afterend\',\'<div class=outfit-img-placeholder>' + esc(outfit.category) + '</div>\')" />';
+      } else {
+        // No image at all — show text placeholder
+        imgHtml = '<div class="outfit-img-placeholder">' + esc(outfit.category) + '</div>';
+      }
+
+      // Items HTML
+      const itemsHtml = (outfit.items||[]).map(item =>
+        '<div class="item-row">'
+        + '<span class="item-slot">' + esc(item.slot||"") + '</span>'
+        + '<span class="item-color-dot" style="background:' + colorDot(item.color) + '"></span>'
+        + '<span class="item-name">' + esc(item.name||"") + '</span>'
+        + '</div>'
+      ).join("");
+
+      const loggedIn = !!token;
+
+      card.innerHTML =
+        '<div class="outfit-img-wrap">'
+          + imgHtml
+          + '<div class="score-badge">' + Math.round((outfit.compatibility_score||0)*100) + '% match</div>'
+        + '</div>'
+        + '<div class="outfit-body">'
+          + '<div>'
+            + '<div class="outfit-cat">' + esc(outfit.category) + '</div>'
+            + '<div class="outfit-palette">' + esc(outfit.color_palette||"") + '</div>'
+          + '</div>'
+          + '<div class="outfit-items">' + itemsHtml + '</div>'
+          + '<div class="outfit-actions">'
+            + (loggedIn
+              ? '<button class="btn btn-gold" style="flex:1;font-size:9px" onclick="saveOutfit(\'' + esc(outfit.id) + '\',this)" data-outfit-idx="' + idx + '">&#9829; Save</button>'
+              : '<button class="btn btn-outline" style="flex:1;font-size:9px" onclick="window.location.href=\'index.html\'">Login to save</button>')
+          + '</div>'
+          + '<p class="save-msg" id="savemsg-' + esc(outfit.id) + '"></p>'
+        + '</div>';
+
+      grid.appendChild(card);
+    });
+  }
+
+  function renderProducts(products, firstOutfit){
+    const container  = document.getElementById("products-container");
+    const section    = document.getElementById("products-section");
+    const nameEl     = document.getElementById("products-outfit-name");
+    container.innerHTML = "";
+    let hasAny = false;
+
+    Object.entries(products).forEach(([itemName, prods]) => {
+      if(!prods||!prods.length) return;
+      hasAny = true;
+      const g = document.createElement("div"); g.className="product-group";
+      g.innerHTML = '<p class="product-group-label">' + esc(itemName) + '</p>';
+      const s = document.createElement("div"); s.className="product-scroll";
+      prods.forEach(p => {
+        const a = document.createElement("a"); a.className="product-card";
+        a.href=p.url||"#"; a.target="_blank"; a.rel="noreferrer";
+        a.innerHTML =
+          (p.image ? '<img src="'+esc(p.image)+'" alt="'+esc(p.name)+'" loading="lazy" onerror="this.style.display=\'none\'" />' : "")
+          + '<div class="pc-body">'
+          + '<div class="pc-name">'+esc(p.name)+'</div>'
+          + '<div class="pc-price">$'+(p.price||"—")+'</div>'
+          + '<div class="pc-store">'+esc(p.store||"")+'</div>'
+          + '<div class="pc-match">Match '+Math.round((p.match||0)*100)+'%</div>'
+          + '</div>';
+        s.appendChild(a);
+      });
+      g.appendChild(s); container.appendChild(g);
+    });
+
+    if(hasAny){
+      section.classList.remove("hidden");
+      if(firstOutfit) nameEl.textContent = firstOutfit.category || "";
+    }
+  }
+
+  function renderLedger(data){
+    const el = document.getElementById("ledger-content");
+    if(data.ledger_tx_id){
+      el.innerHTML = '<div class="ledger-badge confirmed"><strong>&#10003; Recorded on Hedera</strong>'
+        + (data.explorer_url ? ' &nbsp;<a href="'+esc(data.explorer_url)+'" target="_blank">View on hashscan.io &#8599;</a>' : "")
+        + '<div class="ledger-tx">tx: '+esc(data.ledger_tx_id)+'</div></div>';
+    } else {
+      el.innerHTML = '<div class="ledger-badge skipped">Hedera ledger not configured (dev mode)</div>';
+    }
+  }
+
+  // ── Save outfit ────────────────────────────────────────────────────────────
+  async function saveOutfit(outfitId, btn){
+    if(!token){window.location.href="index.html";return}
+
+    const data     = JSON.parse(sessionStorage.getItem("sm_result")||"{}");
+    const outfits  = data.outfits||[];
+    const outfit   = outfits.find(o=>o.id===outfitId);
+    if(!outfit) return;
+
+    const msgEl = document.getElementById("savemsg-"+outfitId);
+    btn.disabled = true; btn.textContent = "Saving...";
+
+    try{
+      const resp = await fetch(API+"/save-outfit",{
+        method:"POST",
+        headers:{"Content-Type":"application/json","X-Token":token},
+        body: JSON.stringify({
+          outfit_id: outfit.id,
+          category:  outfit.category||"",
+          items:     outfit.items||[],
+          occasion:  (outfit.occasions||[])[0]||"",
+          season:    "all",
+          image_url: outfit.image_url||"",
+        })
+      });
+      const result = await resp.json();
+      if(!resp.ok) throw new Error(result.detail||"Save failed");
+      btn.textContent = "&#10003; Saved";
+      msgEl.textContent = result.already_saved ? "Already in your profile" : "Saved to profile";
+      msgEl.className = "save-msg ok"; msgEl.style.display = "block";
+    } catch(e){
+      btn.disabled = false; btn.textContent = "&#9829; Save";
+      msgEl.textContent = "Could not save"; msgEl.className = "save-msg err"; msgEl.style.display = "block";
+    }
+  }
+
+  // ── Regenerate ─────────────────────────────────────────────────────────────
+  const REGEN_STAGES = [
+    "Shuffling outfit combinations...",
+    "Matching items to your shoe...",
+    "Generating outfit visuals...",
+    "Running quality checks...",
+    "Almost done...",
+  ];
+  let stageTimer = null, stageIdx = 0;
+
+  function startOverlay(){
+    stageIdx = 0;
+    document.getElementById("loading-overlay").classList.add("active");
+    updateOverlayStage();
+    stageTimer = setInterval(()=>{
+      stageIdx = Math.min(stageIdx+1, REGEN_STAGES.length-1);
+      updateOverlayStage();
+    }, 1600);
+  }
+  function stopOverlay(){
+    clearInterval(stageTimer);
+    document.getElementById("loading-overlay").classList.remove("active");
+  }
+  function updateOverlayStage(){
+    document.getElementById("overlay-stage").textContent = REGEN_STAGES[stageIdx];
+    document.querySelectorAll("#overlay-dots span").forEach((d,i)=>d.classList.toggle("lit",i<=stageIdx));
+  }
+
+  async function regenerate(){
+    const shoeBase64 = sessionStorage.getItem("sm_shoe");
+    const lastResult = JSON.parse(sessionStorage.getItem("sm_result")||"{}");
+
+    // Read previous request params from stored result (occasion/season/stature)
+    // We store them on sessionStorage on the upload page
+    const occasion = sessionStorage.getItem("sm_occasion") || "office";
+    const season   = sessionStorage.getItem("sm_season")   || "all";
+    const stature  = sessionStorage.getItem("sm_stature")  || "all";
+
+    if(!shoeBase64){ window.location.href="upload.html"; return; }
+
+    const btn = document.getElementById("regen-btn");
+    btn.classList.add("spinning"); btn.disabled = true;
+    startOverlay();
+
+    const headers = {"Content-Type":"application/json","X-User-Id":"demo_user"};
+    if(token) headers["X-Token"] = token;
+
+    try{
+      const resp = await fetch(API+"/recommend",{
+        method:"POST", headers,
+        body: JSON.stringify({
+          session_id:        "regen_"+Date.now(),
+          shoe_image_base64: shoeBase64,
+          occasion, season, stature,
+        })
+      });
+      if(!resp.ok){ const e=await resp.json().catch(()=>({})); throw new Error(e.detail||"API error "+resp.status); }
+      const data = await resp.json();
+      sessionStorage.setItem("sm_result", JSON.stringify(data));
+      stopOverlay();
+      btn.classList.remove("spinning"); btn.disabled = false;
+      renderAll(data);
+      window.scrollTo({top:0,behavior:"smooth"});
+    } catch(e){
+      stopOverlay();
+      btn.classList.remove("spinning"); btn.disabled = false;
+      alert("Regeneration failed: " + e.message);
+    }
+  }
+</script>
+</body>
+</html>

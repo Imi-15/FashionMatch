@@ -1,0 +1,17 @@
+{
+  "name": "stylematch-v2",
+  "version": "1.0.0",
+  "description": "",
+  "main": "topic_generator.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@hashgraph/sdk": "^2.81.0",
+    "dotenv": "^17.3.1"
+  }
+}

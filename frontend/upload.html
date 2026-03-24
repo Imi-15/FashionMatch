@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>StyleMatch AI – Upload</title>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{--cream:#FAF7F2;--paper:#F5F0E8;--ink:#1A1510;--muted:#7A7060;--gold:#9A7A3A;--border:#E8E0D4;--accent:#C44030;--radius:8px}
+    body{font-family:Georgia,serif;background:var(--cream);color:var(--ink);min-height:100vh}
+    nav{background:var(--ink);padding:12px 24px;display:flex;align-items:center;justify-content:space-between}
+    nav .logo{color:#FAF7F2;font-size:18px;font-weight:700;text-decoration:none}
+    nav .nav-links{display:flex;gap:16px;align-items:center}
+    nav a{color:#9A9080;font-family:monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;text-decoration:none;transition:color .2s}
+    nav a:hover{color:#FAF7F2}
+    nav .user-chip{background:#2A2018;color:#9A7A3A;padding:4px 12px;border-radius:20px;font-family:monospace;font-size:10px;letter-spacing:.1em}
+    .wrap{max-width:760px;margin:0 auto;padding:40px 20px 60px}
+    .site-header{text-align:center;margin-bottom:48px}
+    .eyebrow{font-family:monospace;font-size:10px;letter-spacing:.32em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+    h1{font-size:42px;font-weight:700;letter-spacing:-.02em}
+    .tagline{font-size:16px;color:var(--muted);font-style:italic;margin-top:8px}
+    .steps-bar{display:flex;justify-content:center;gap:8px;margin-bottom:40px}
+    .step-dot{width:8px;height:8px;border-radius:50%;background:var(--border);transition:background .3s}
+    .step-dot.active{background:var(--gold)}
+    .card{background:var(--paper);border:1px solid var(--border);border-radius:var(--radius);padding:32px;margin-bottom:20px}
+    .section-label{font-family:monospace;font-size:9.5px;letter-spacing:.28em;text-transform:uppercase;color:var(--muted);margin-bottom:14px}
+    .upload-zone{border:2px dashed var(--border);border-radius:var(--radius);padding:64px 40px;text-align:center;cursor:pointer;transition:border-color .2s,background .2s}
+    .upload-zone:hover,.upload-zone.dragover{border-color:var(--gold);background:var(--cream)}
+    .upload-icon{font-size:48px;margin-bottom:16px}
+    .upload-title{font-size:17px;color:var(--ink);margin-bottom:6px}
+    .upload-hint{font-size:13px;color:var(--muted)}
+    .upload-zone img{max-height:240px;max-width:100%;border-radius:6px;object-fit:contain}
+    #file-input{display:none}
+    .form-row{margin-bottom:20px}
+    .form-row label{display:block;font-family:monospace;font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);margin-bottom:7px}
+    .form-row select{width:100%;padding:11px 14px;font-family:Georgia,serif;font-size:15px;border:1px solid var(--border);border-radius:6px;background:var(--cream);color:var(--ink);appearance:none;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%237A7060' d='M6 8L0 0h12z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center}
+    .btn{display:inline-block;padding:13px 28px;font-family:monospace;font-size:11px;letter-spacing:.18em;text-transform:uppercase;border:none;border-radius:6px;cursor:pointer;background:var(--ink);color:var(--cream);transition:opacity .15s}
+    .btn:hover{opacity:.85}
+    .btn:disabled{opacity:.4;cursor:default}
+    .btn-outline{background:transparent;color:var(--muted);border:1px solid var(--border)}
+    .btn-full{width:100%;text-align:center}
+    .loading-wrap{text-align:center;padding:60px 20px}
+    .spinner{width:52px;height:52px;border:3px solid var(--border);border-top-color:var(--gold);border-radius:50%;margin:0 auto 28px;animation:spin .9s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .loading-stage{font-size:15px;color:var(--muted);margin-bottom:6px;font-style:italic}
+    .loading-sub{font-family:monospace;font-size:11px;color:var(--border)}
+    .progress-dots{display:flex;justify-content:center;gap:7px;margin-top:24px}
+    .progress-dots span{width:7px;height:7px;border-radius:50%;background:var(--border);transition:background .3s}
+    .progress-dots span.lit{background:var(--gold)}
+    .error-banner{background:#FEF2F2;border:1px solid #FECACA;border-radius:6px;padding:12px 16px;color:var(--accent);font-size:13px;margin-bottom:20px;display:none}
+    .hidden{display:none!important}
+  </style>
+</head>
+<body>
+<nav>
+  <a href="index.html" class="logo">StyleMatch</a>
+  <div class="nav-links">
+    <span class="user-chip" id="nav-user">Guest</span>
+    <a href="profile.html">Profile</a>
+    <a href="#" onclick="logout()">Logout</a>
+  </div>
+</nav>
+<div class="wrap">
+  <header class="site-header">
+    <p class="eyebrow">Step 1 of 2</p>
+    <h1>Upload Your Shoe</h1>
+    <p class="tagline">We'll build a complete outfit around it</p>
+  </header>
+  <div class="steps-bar">
+    <div class="step-dot active" id="dot-1"></div>
+    <div class="step-dot" id="dot-2"></div>
+    <div class="step-dot" id="dot-3"></div>
+  </div>
+  <div id="error-banner" class="error-banner"></div>
+
+  <!-- Step 1: Upload -->
+  <div id="step-1">
+    <div class="card">
+      <p class="section-label">Upload your shoe</p>
+      <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()">
+        <div class="upload-icon" id="upload-icon">&#128095;</div>
+        <p class="upload-title" id="upload-title">Drop your shoe photo here</p>
+        <p class="upload-hint" id="upload-hint">or click to browse &mdash; JPG or PNG</p>
+        <img id="preview-img" class="hidden" alt="shoe preview"/>
+      </div>
+      <input type="file" id="file-input" accept="image/jpeg,image/png,image/webp"/>
+    </div>
+    <button class="btn btn-full" id="btn-next-1" disabled onclick="goStep(2)">Continue &rarr;</button>
+  </div>
+
+  <!-- Step 2: Options -->
+  <div id="step-2" class="hidden">
+    <div class="card">
+      <p class="section-label">Customise your recommendation</p>
+      <div class="form-row"><label>Occasion</label>
+        <select id="occasion">
+          <option value="office">Office</option>
+          <option value="date">Date night</option>
+          <option value="gala">Gala / formal event</option>
+          <option value="weekend">Weekend casual</option>
+          <option value="gym">Gym / activewear</option>
+          <option value="travel">Travel</option>
+        </select>
+      </div>
+      <div class="form-row"><label>Season</label>
+        <select id="season">
+          <option value="all">All seasons</option>
+          <option value="spring">Spring</option>
+          <option value="summer">Summer</option>
+          <option value="autumn">Autumn</option>
+          <option value="winter">Winter</option>
+        </select>
+      </div>
+      <div class="form-row"><label>Stature</label>
+        <select id="stature">
+          <option value="all">All / unspecified</option>
+          <option value="petite">Petite</option>
+          <option value="tall">Tall</option>
+          <option value="athletic">Athletic</option>
+        </select>
+      </div>
+    </div>
+    <div style="display:flex;gap:12px">
+      <button class="btn btn-outline" onclick="goStep(1)">&larr; Back</button>
+      <button class="btn" style="flex:1" onclick="runAgent()">Generate outfit &rarr;</button>
+    </div>
+  </div>
+
+  <!-- Step 3: Loading -->
+  <div id="step-3" class="hidden">
+    <div class="card loading-wrap">
+      <div class="spinner"></div>
+      <p class="loading-stage" id="loading-stage">Analysing shoe...</p>
+      <p class="loading-sub">Running AI pipeline</p>
+      <div class="progress-dots" id="progress-dots">
+        <span class="lit"></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const API = "http://localhost:8000";
+  let shoeBase64 = null;
+  const token    = localStorage.getItem("sm_token") || "";
+  const username = localStorage.getItem("sm_username") || "Guest";
+  document.getElementById("nav-user").textContent = username;
+
+  function logout(){localStorage.clear();window.location.href="index.html"}
+
+  function goStep(n){
+    [1,2,3].forEach(i=>{
+      document.getElementById("step-"+i).classList.toggle("hidden",i!==n);
+      document.getElementById("dot-"+i).classList.toggle("active",i<=n);
+    });
+    document.getElementById("error-banner").style.display="none";
+  }
+
+  function showErr(m){const e=document.getElementById("error-banner");e.textContent="⚠ "+m;e.style.display="block"}
+
+  const zone=document.getElementById("upload-zone"),fi=document.getElementById("file-input");
+  zone.addEventListener("dragover",e=>{e.preventDefault();zone.classList.add("dragover")});
+  zone.addEventListener("dragleave",()=>zone.classList.remove("dragover"));
+  zone.addEventListener("drop",e=>{e.preventDefault();zone.classList.remove("dragover");if(e.dataTransfer.files[0])handleFile(e.dataTransfer.files[0])});
+  fi.addEventListener("change",e=>{if(e.target.files[0])handleFile(e.target.files[0])});
+
+  function handleFile(file){
+    if(!file.type.startsWith("image/")){showErr("Please upload a JPG or PNG image");return}
+    const r=new FileReader();
+    r.onload=e=>{
+      shoeBase64=e.target.result.split(",")[1];
+      const p=document.getElementById("preview-img");
+      p.src=e.target.result;p.classList.remove("hidden");
+      document.getElementById("upload-icon").style.display="none";
+      document.getElementById("upload-title").style.display="none";
+      document.getElementById("upload-hint").style.display="none";
+      document.getElementById("btn-next-1").disabled=false;
+    };
+    r.readAsDataURL(file);
+  }
+
+  const STAGES=["Analysing shoe...","Finding outfit combinations...","Generating outfit image...","Running quality checks...","Searching for products...","Almost done..."];
+  let stTimer=null,stIdx=0;
+  function startAnim(){stIdx=0;updateAnim();stTimer=setInterval(()=>{stIdx=Math.min(stIdx+1,STAGES.length-1);updateAnim()},1800)}
+  function stopAnim(){clearInterval(stTimer)}
+  function updateAnim(){
+    document.getElementById("loading-stage").textContent=STAGES[stIdx];
+    document.querySelectorAll("#progress-dots span").forEach((d,i)=>d.classList.toggle("lit",i<=stIdx));
+  }
+
+  async function runAgent(){
+    if(!shoeBase64){showErr("Please upload a shoe image first");return}
+    goStep(3);startAnim();
+    const headers={"Content-Type":"application/json","X-User-Id":"demo_user"};
+    if(token) headers["X-Token"]=token;
+    try{
+      const resp=await fetch(API+"/recommend",{
+        method:"POST",headers,
+        body:JSON.stringify({session_id:"sess_"+Date.now(),shoe_image_base64:shoeBase64,
+          occasion:document.getElementById("occasion").value,
+          season:document.getElementById("season").value,
+          stature:document.getElementById("stature").value})
+      });
+      if(!resp.ok){const e=await resp.json().catch(()=>({}));throw new Error(e.detail||"API error "+resp.status)}
+      const data=await resp.json();
+      stopAnim();
+      // Store result and go to results page
+      sessionStorage.setItem("sm_result",JSON.stringify(data));
+      sessionStorage.setItem("sm_shoe",shoeBase64);
+      sessionStorage.setItem("sm_occasion",document.getElementById("occasion").value);
+      sessionStorage.setItem("sm_season",document.getElementById("season").value);
+      sessionStorage.setItem("sm_stature",document.getElementById("stature").value);
+      window.location.href="results.html";
+    }catch(e){stopAnim();showErr(e.message);goStep(2)}
+  }
+</script>
+</body>
+</html>

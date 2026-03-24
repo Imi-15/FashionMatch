@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>StyleMatch AI – Profile</title>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{--cream:#FAF7F2;--paper:#F5F0E8;--ink:#1A1510;--muted:#7A7060;--gold:#9A7A3A;--sage:#4A7A5A;--border:#E8E0D4;--accent:#C44030;--radius:8px}
+    body{font-family:Georgia,serif;background:var(--cream);color:var(--ink);min-height:100vh}
+    nav{background:var(--ink);padding:12px 24px;display:flex;align-items:center;justify-content:space-between}
+    nav .logo{color:#FAF7F2;font-size:18px;font-weight:700;text-decoration:none}
+    nav .nav-links{display:flex;gap:16px;align-items:center}
+    nav a{color:#9A9080;font-family:monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;text-decoration:none;transition:color .2s}
+    nav a:hover{color:#FAF7F2}
+    nav .user-chip{background:#2A2018;color:#9A7A3A;padding:4px 12px;border-radius:20px;font-family:monospace;font-size:10px}
+    .wrap{max-width:760px;margin:0 auto;padding:40px 20px 60px}
+    .page-header{margin-bottom:36px}
+    .eyebrow{font-family:monospace;font-size:10px;letter-spacing:.32em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+    h1{font-size:32px;font-weight:700;letter-spacing:-.02em}
+    .card{background:var(--paper);border:1px solid var(--border);border-radius:var(--radius);padding:28px;margin-bottom:20px}
+    .section-label{font-family:monospace;font-size:9.5px;letter-spacing:.28em;text-transform:uppercase;color:var(--muted);margin-bottom:16px}
+    .profile-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    .profile-field label{font-family:monospace;font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:4px}
+    .profile-field .value{font-size:15px;color:var(--ink)}
+    .profile-field .empty{font-size:14px;color:var(--muted);font-style:italic}
+    .edit-section{margin-top:24px;padding-top:20px;border-top:1px solid var(--border)}
+    .form-row{margin-bottom:16px}
+    .form-row label{display:block;font-family:monospace;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+    .form-row select,.form-row input{width:100%;padding:10px 14px;font-family:Georgia,serif;font-size:14px;border:1px solid var(--border);border-radius:6px;background:var(--cream);color:var(--ink);outline:none;transition:border-color .2s}
+    .form-row select:focus,.form-row input:focus{border-color:var(--gold)}
+    .btn{display:inline-block;padding:10px 22px;font-family:monospace;font-size:10px;letter-spacing:.16em;text-transform:uppercase;border:none;border-radius:6px;cursor:pointer;transition:opacity .15s}
+    .btn:hover{opacity:.85}
+    .btn-primary{background:var(--ink);color:var(--cream)}
+    .btn-outline{background:transparent;color:var(--muted);border:1px solid var(--border)}
+    .btn-danger{background:transparent;color:var(--accent);border:1px solid #FECACA;font-size:9px;padding:6px 12px}
+    .save-msg{font-family:monospace;font-size:11px;margin-top:10px;display:none}
+    .save-msg.ok{color:var(--sage)}
+    .save-msg.err{color:var(--accent)}
+    .stats-row{display:flex;gap:24px;flex-wrap:wrap}
+    .stat{text-align:center;padding:16px 20px;background:var(--cream);border:1px solid var(--border);border-radius:6px;flex:1;min-width:100px}
+    .stat .stat-num{font-size:28px;font-weight:700;color:var(--gold)}
+    .stat .stat-label{font-family:monospace;font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin-top:4px}
+    .outfit-list{display:flex;flex-direction:column;gap:12px;margin-top:4px}
+    .outfit-row{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:var(--cream);border:1px solid var(--border);border-radius:6px;flex-wrap:wrap;gap:8px}
+    .outfit-row .outfit-info{flex:1}
+    .outfit-row .outfit-cat{font-size:15px;font-weight:600;margin-bottom:3px}
+    .outfit-row .outfit-meta{font-family:monospace;font-size:9.5px;color:var(--muted)}
+    .outfit-row .outfit-items{font-size:12px;color:var(--muted);margin-top:4px;font-style:italic}
+    .outfit-row .outfit-actions{display:flex;gap:8px;align-items:center}
+    .empty-outfits{text-align:center;padding:40px;color:var(--muted);font-style:italic}
+    .empty-outfits a{color:var(--gold);text-decoration:none}
+    .loading-text{text-align:center;padding:40px;color:var(--muted);font-family:monospace;font-size:12px}
+    .login-required{text-align:center;padding:60px 20px}
+    .login-required h2{font-size:22px;margin-bottom:12px}
+    .login-required a{color:var(--gold);text-decoration:none}
+    .hidden{display:none!important}
+  </style>
+</head>
+<body>
+<nav>
+  <a href="index.html" class="logo">StyleMatch</a>
+  <div class="nav-links">
+    <span class="user-chip" id="nav-user">Loading...</span>
+    <a href="upload.html">New outfit</a>
+    <a href="#" onclick="logout()">Logout</a>
+  </div>
+</nav>
+
+<div class="wrap">
+
+  <!-- Not logged in -->
+  <div id="login-required" class="login-required hidden">
+    <h2>Login required</h2>
+    <p style="color:var(--muted);margin-bottom:20px">You need to be logged in to view your profile.</p>
+    <a href="index.html" style="display:inline-block;padding:12px 28px;background:var(--ink);color:var(--cream);font-family:monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;border-radius:6px;text-decoration:none">Login &rarr;</a>
+  </div>
+
+  <!-- Profile content -->
+  <div id="profile-content" class="hidden">
+    <div class="page-header">
+      <p class="eyebrow">Your account</p>
+      <h1 id="profile-heading">Profile</h1>
+    </div>
+
+    <!-- Stats -->
+    <div class="card">
+      <p class="section-label">Overview</p>
+      <div class="stats-row">
+        <div class="stat"><div class="stat-num" id="stat-outfits">0</div><div class="stat-label">Saved outfits</div></div>
+        <div class="stat"><div class="stat-num" id="stat-style">&mdash;</div><div class="stat-label">Style</div></div>
+        <div class="stat"><div class="stat-num" id="stat-stature">&mdash;</div><div class="stat-label">Stature</div></div>
+      </div>
+    </div>
+
+    <!-- Profile info + edit -->
+    <div class="card">
+      <p class="section-label">Account details</p>
+      <div class="profile-grid">
+        <div class="profile-field"><label>Username</label><p class="value" id="pf-username">&mdash;</p></div>
+        <div class="profile-field"><label>Email</label><p class="value" id="pf-email">&mdash;</p></div>
+        <div class="profile-field"><label>Member since</label><p class="value" id="pf-joined">&mdash;</p></div>
+        <div class="profile-field"><label>Favorite colors</label><p class="value" id="pf-colors"><span class="empty">Not set</span></p></div>
+      </div>
+
+      <div class="edit-section">
+        <p class="section-label">Update preferences</p>
+        <div class="form-row"><label>Style Preference</label>
+          <select id="edit-style">
+            <option value="">Select...</option>
+            <option value="casual">Casual</option>
+            <option value="smart-casual">Smart Casual</option>
+            <option value="formal">Formal</option>
+            <option value="streetwear">Streetwear</option>
+            <option value="minimalist">Minimalist</option>
+            <option value="bohemian">Bohemian</option>
+          </select>
+        </div>
+        <div class="form-row"><label>Stature</label>
+          <select id="edit-stature">
+            <option value="all">All / Unspecified</option>
+            <option value="petite">Petite</option>
+            <option value="tall">Tall</option>
+            <option value="athletic">Athletic</option>
+          </select>
+        </div>
+        <div class="form-row"><label>Favorite Colors <span style="color:var(--muted);font-size:9px;font-style:italic">(e.g. black, earth tones)</span></label>
+          <input type="text" id="edit-colors" placeholder="black, cream, earth tones"/>
+        </div>
+        <button class="btn btn-primary" onclick="updateProfile()">Save changes</button>
+        <p class="save-msg" id="profile-msg"></p>
+      </div>
+    </div>
+
+    <!-- Saved outfits -->
+    <div class="card">
+      <p class="section-label">Saved outfits</p>
+      <div id="outfits-loading" class="loading-text">Loading...</div>
+      <div id="outfits-list" class="outfit-list hidden"></div>
+      <div id="outfits-empty" class="empty-outfits hidden">
+        No saved outfits yet. <a href="upload.html">Generate your first outfit &rarr;</a>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const API   = "http://localhost:8000";
+  const token = localStorage.getItem("sm_token")||"";
+  const uname = localStorage.getItem("sm_username")||"";
+  function logout(){localStorage.clear();window.location.href="index.html"}
+  function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+
+  if(!token){
+    document.getElementById("login-required").classList.remove("hidden");
+  } else {
+    document.getElementById("profile-content").classList.remove("hidden");
+    document.getElementById("nav-user").textContent=uname;
+    loadProfile();
+  }
+
+  async function loadProfile(){
+    try{
+      const resp=await fetch(API+"/profile",{headers:{"X-Token":token}});
+      if(!resp.ok){
+        if(resp.status===401){localStorage.clear();window.location.href="index.html";return}
+        throw new Error("Failed to load profile");
+      }
+      const data=await resp.json();
+      renderProfile(data);
+    }catch(e){
+      document.getElementById("outfits-loading").textContent="Could not load profile. Is the backend running?";
+    }
+  }
+
+  function renderProfile(data){
+    const user=data.user||{};
+
+    // Heading + nav
+    document.getElementById("profile-heading").textContent=user.username||"Profile";
+    document.getElementById("nav-user").textContent=user.username||"";
+
+    // Account fields
+    document.getElementById("pf-username").textContent=user.username||"";
+    document.getElementById("pf-email").textContent=user.email||"";
+    document.getElementById("pf-joined").textContent=user.created_at?user.created_at.split("T")[0]:"";
+    document.getElementById("pf-colors").innerHTML=user.favorite_colors?esc(user.favorite_colors):'<span class="empty">Not set</span>';
+
+    // Stats
+    document.getElementById("stat-outfits").textContent=data.outfit_count||0;
+    document.getElementById("stat-style").textContent=user.style_preference||"&mdash;";
+    document.getElementById("stat-stature").textContent=user.stature||"all";
+
+    // Pre-fill edit form
+    document.getElementById("edit-style").value=user.style_preference||"";
+    document.getElementById("edit-stature").value=user.stature||"all";
+    document.getElementById("edit-colors").value=user.favorite_colors||"";
+
+    // Outfits
+    document.getElementById("outfits-loading").classList.add("hidden");
+    const outfits=data.saved_outfits||[];
+    if(!outfits.length){
+      document.getElementById("outfits-empty").classList.remove("hidden");
+    } else {
+      const list=document.getElementById("outfits-list");
+      list.classList.remove("hidden");
+      list.innerHTML="";
+      outfits.forEach(o=>{
+        const items=(o.items||[]).map(i=>i.name).filter(Boolean).slice(0,3).join(", ");
+        const row=document.createElement("div");
+        row.className="outfit-row";
+        row.id="outfit-row-"+o.id;
+        row.innerHTML=
+          '<div class="outfit-info">'
+          +'<div class="outfit-cat">'+esc(o.category||"Outfit")+'</div>'
+          +'<div class="outfit-meta">'+esc(o.occasion||"")+' &nbsp;·&nbsp; '+esc(o.season||"")+' &nbsp;·&nbsp; '+esc(o.saved_at?o.saved_at.split("T")[0]:"")+'</div>'
+          +(items?'<div class="outfit-items">'+esc(items)+(o.items.length>3?" + more":"")+'</div>':"")
+          +'</div>'
+          +'<div class="outfit-actions">'
+          +'<button class="btn btn-danger" onclick="deleteOutfit('+o.id+')">Remove</button>'
+          +'</div>';
+        list.appendChild(row);
+      });
+    }
+  }
+
+  async function updateProfile(){
+    const style  = document.getElementById("edit-style").value;
+    const stature= document.getElementById("edit-stature").value;
+    const colors = document.getElementById("edit-colors").value.trim();
+    const msg    = document.getElementById("profile-msg");
+
+    try{
+      const resp=await fetch(API+"/profile",{
+        method:"PUT",
+        headers:{"Content-Type":"application/json","X-Token":token},
+        body:JSON.stringify({style_preference:style,stature,favorite_colors:colors})
+      });
+      const data=await resp.json();
+      if(!resp.ok){throw new Error(data.detail||"Update failed")}
+      msg.textContent="✓ Preferences saved";
+      msg.className="save-msg ok";
+      msg.style.display="block";
+      // Update stat display
+      document.getElementById("stat-style").textContent=style||"—";
+      document.getElementById("stat-stature").textContent=stature||"all";
+      document.getElementById("pf-colors").innerHTML=colors?esc(colors):'<span class="empty">Not set</span>';
+      setTimeout(()=>msg.style.display="none",3000);
+    }catch(e){
+      msg.textContent="✗ "+e.message;
+      msg.className="save-msg err";
+      msg.style.display="block";
+    }
+  }
+
+  async function deleteOutfit(id){
+    if(!confirm("Remove this outfit from your saved list?"))return;
+    try{
+      const resp=await fetch(API+"/outfits/"+id,{method:"DELETE",headers:{"X-Token":token}});
+      if(!resp.ok)throw new Error("Delete failed");
+      const row=document.getElementById("outfit-row-"+id);
+      if(row)row.remove();
+      // Update count
+      const cur=parseInt(document.getElementById("stat-outfits").textContent)||0;
+      document.getElementById("stat-outfits").textContent=Math.max(0,cur-1);
+      // Show empty state if no outfits left
+      if(document.querySelectorAll(".outfit-row").length===0){
+        document.getElementById("outfits-list").classList.add("hidden");
+        document.getElementById("outfits-empty").classList.remove("hidden");
+      }
+    }catch(e){alert("Could not remove outfit: "+e.message)}
+  }
+</script>
+</body>
+</html>
